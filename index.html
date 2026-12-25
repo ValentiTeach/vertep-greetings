@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Вертеп</title>
+<meta name="claude:search" content="Різдвяна 3D-листівка про Вифлеємську ніч. Спершу загоряється зоря над порожніми пагорбами, далі глядач пальцем веде її над снігами, за нею рухаються тіні й ідуть три волхви на верблюдах, аж поки зоря не стане над печерою з Марією, Йосипом і Дитям. Дорогою лунає «Тиха ніч», біля печери хор співає «Нова радість стала», слова з'являються в такт. Наприкінці привітання «Христос народився! Славімо Його!» і кнопка повтору. Є кнопка піксельного стилю з 8-бітною музикою. Christmas nativity card, interactive, WebGL, carol.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ysabeau:wght@200;300;400&family=Press+Start+2P&display=swap">
+<style>
+/* Одна палітра на обидві теми: ніч переходить у світанок сама */
+:root{color-scheme:dark;--light:#f5f9fc;--ink:#1d3247}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(#12243a,#35536f 45%,#7d99b1 60%,#c3d1dc);color:var(--light);font:400 19px/1.4 Ysabeau,'Segoe UI',sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0;cursor:grab;opacity:0;transition:opacity 1.6s}
+canvas:active{cursor:grabbing}.ready canvas{opacity:1}.plain canvas{display:none}
+h1,h2,p{margin:0;text-wrap:balance}
+h1,h2{font-weight:200;letter-spacing:-.012em;line-height:1.06}
+.layer{position:fixed;inset:0;pointer-events:none;padding:max(20px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left));transition:opacity 1.6s,visibility 1.6s}
+#gate{display:grid;align-content:center;justify-items:center;text-align:center;gap:30px}
+#gate h1{font-size:clamp(40px,11.6vw,72px)}
+#open{--p:0;pointer-events:auto;font:inherit;font-size:20px;color:var(--light);min-height:54px;min-width:206px;padding:0 30px;border:1px solid #f5f9fc80;border-radius:99px;cursor:pointer;background:linear-gradient(90deg,#f5f9fc2e calc(var(--p)*100%),#f5f9fc0d 0);transition:background-color .3s,border-color .3s,scale .2s}
+#open:disabled{cursor:progress;border-color:#f5f9fc40}.ready #open:hover{background-color:#f5f9fc24;border-color:var(--light)}#open:active{scale:.97}
+:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+#sound{position:fixed;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));width:48px;height:48px;border:0;border-radius:50%;background:#12243a4d;color:var(--light);cursor:pointer;display:grid;place-items:center;z-index:2}
+#sound[hidden]{display:none}#sound svg{width:22px;height:22px}#sound rect{transform-box:fill-box;transform-origin:center;transition:scale .3s}
+#sound[aria-pressed=false] rect{scale:1 .22}#sound[aria-pressed=true] rect{animation:beat 1.9s ease-in-out infinite alternate}#sound rect:nth-child(2){animation-delay:-.6s!important}#sound rect:nth-child(3){animation-delay:-1.3s!important}#sound rect:nth-child(4){animation-delay:-1s!important}
+@keyframes beat{from{scale:1 .45}to{scale:1 1}}
+#near{opacity:0;visibility:hidden;text-align:center;padding-top:22vh;color:var(--ink)}
+#near h2{font-size:clamp(38px,11vw,66px)}#near p{font-weight:300;font-size:clamp(25px,6.8vw,36px);line-height:1.2;margin-top:6px}#near p+p{font-weight:400;font-size:clamp(18px,4.7vw,21px);line-height:1.36;margin:16px auto 0;max-width:17em}
+#veil{position:fixed;inset:0;pointer-events:none;background:linear-gradient(#060f1e,#12243a 60%,#1f3b57)}
+.star{width:72px;height:auto;fill:currentColor}
+#gate h1 span{display:block;white-space:nowrap}
+#again,#replay{color:var(--light);font:inherit;cursor:pointer}
+#again{position:fixed;top:max(14px,env(safe-area-inset-top));right:calc(max(14px,env(safe-area-inset-right)) + 56px);width:48px;height:48px;padding:0;border:0;border-radius:50%;background:#12243a4d;display:grid;place-items:center;z-index:2}#again svg{width:22px;height:22px}
+#replay{position:fixed;left:50%;translate:-50%;bottom:max(8vh,44px);min-height:54px;padding:0 30px;border:1px solid currentColor;border-radius:99px;background:#12243ad9;font-size:19px;white-space:nowrap;opacity:0;visibility:hidden;transition:opacity 1.2s,visibility 1.2s;z-index:2}.end #replay{opacity:1;visibility:visible}
+[hidden]{display:none!important}
+#hint{position:fixed;left:0;right:0;top:max(12vh,84px);display:grid;justify-items:center;gap:10px;font-size:18px;text-align:center;pointer-events:none;opacity:0;transition:opacity 1.2s;text-shadow:0 0 12px #1b344e,0 0 4px #1b344e}
+#hint svg{width:120px;height:14px;overflow:visible}#hint circle{animation:glide 2.6s ease-in-out infinite}
+#hint .m{display:none}@media (hover:hover) and (pointer:fine){#hint .t{display:none}#hint .m{display:inline}}
+@keyframes glide{0%{transform:translateX(0);opacity:0}18%{opacity:1}78%{opacity:1}100%{transform:translateX(108px);opacity:0}}
+[data-scene=near] #near{opacity:1;visibility:visible}.zoomed #near{opacity:0;transition-duration:.4s}
+#sing{position:fixed;left:0;right:0;bottom:max(7vh,44px);margin:0 auto;max-width:22em;padding:0 22px;text-align:center;font-size:clamp(21px,5.8vw,32px);line-height:1.25;font-weight:400;pointer-events:none;opacity:0;transition:opacity .45s;color:#fff;text-shadow:0 1px 14px #0b1a30,0 0 5px #0b1a30cc}
+#sing.on{opacity:1}#sing span{opacity:.55;transition:opacity .3s}#sing .sung{opacity:1}
+#style{position:fixed;top:max(14px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));min-height:48px;padding:0 18px;border:0;border-radius:99px;background:#12243a8c;color:var(--light);font:inherit;font-size:16px;cursor:pointer;z-index:2}
+/* піксельний стиль: інший шрифт і прямі кути */
+.px{font-family:'Press Start 2P',monospace;--sh:2px 2px 0 #060c18;line-height:1.6}.px h1,.px h2{letter-spacing:0;line-height:1.5;font-size:clamp(19px,5.4vw,40px)!important}.px p{font-size:clamp(10px,2.9vw,16px)!important;line-height:1.9!important;max-width:none!important}.px #sing{font-size:clamp(13px,3.7vw,24px)!important;line-height:1.8!important}.px #hint{font-size:10px}.px #open,.px #replay{font-size:13px}.px #replay{padding:0 18px}.px #style{font-size:10px;padding:0 14px}
+.px #open,.px #style,.px #sound,.px #again,.px #replay{border-radius:0;border:3px solid var(--light);background-color:#0c1a30}.px h1,.px h2,.px p,.px #sing,.px #hint{text-shadow:var(--sh)}
+.px #near{color:#0c1a30;--sh:2px 2px 0 #ffffffb0}.px #near h2{font-size:clamp(16px,4.7vw,40px)!important}.px #near p{font-size:clamp(14px,4vw,26px)!important}.px #near p+p{font-size:clamp(9px,2.6vw,15px)!important}
+[data-scene=lead]:not(.led) #hint{opacity:1;transition-delay:.4s}
+body:not([data-scene=gate]) #gate{opacity:0;visibility:hidden;transition-duration:.7s}
+@media (min-aspect-ratio:88/100){#sing{font-size:clamp(20px,2.7vw,36px);max-width:none;bottom:max(6vh,20px)}#near{padding-top:max(8vh,74px)!important}#gate h1 span{display:inline}#hint{top:max(7vh,74px)}#near{text-align:left;padding:max(8vh,30px) 90px 0 max(5.5vw,24px,env(safe-area-inset-left))}#near p+p{margin:12px 0 0;max-width:none}#near h2{font-size:clamp(34px,5vw,66px)}#near p{font-size:clamp(22px,2.7vw,36px)}#near p+p{font-size:clamp(17px,1.6vw,21px)}}
+@media (max-aspect-ratio:88/100) and (max-height:740px){#near h2{font-size:min(10.2vw,9vh)}}
+@media (max-height:480px){#gate{gap:16px}.star{width:48px}#near{padding-top:9vh}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body data-scene="gate">
+<canvas id="c" tabindex="-1" role="img" aria-label="Засніжені пагорби перед світанком: три волхви на верблюдах ідуть за зорею до печери, де Марія та Йосип схилилися над яслами"></canvas>
+<div id="veil"></div>
+<main id="gate" class="layer"><svg class="star" viewBox="0 0 72 120" aria-hidden="true"><path d="M36 0 38.6 28.6 47 23 41.4 31.4 72 36 41.4 40.6 47 49 38.6 43.4 36 120 33.4 43.4 25 49 30.6 40.6 0 36 30.6 31.4 25 23 33.4 28.6Z"/></svg><h1><span>З Різдвом </span><span>Христовим!</span></h1><button id="open" disabled>Завантаження 0 %</button></main>
+<div id="hint" aria-live="polite"><span class="t">Ведіть зорю пальцем праворуч</span><span class="m">Потягніть зорю праворуч</span><svg viewBox="0 0 120 14" aria-hidden="true"><path d="M6 7h108" stroke="currentColor" stroke-opacity=".4"/><circle cx="6" cy="7" r="5" fill="currentColor"/></svg></div>
+<section id="near" class="layer" aria-live="polite"><h2>Христос народився!</h2><p>Славімо Його!</p><p>Нехай світло цієї ночі зігріє ваш дім.</p></section>
+<button id="again" hidden aria-label="Почати спочатку" title="Почати спочатку"><svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 8.2A7.6 7.6 0 1 1 3.4 12"/><path d="M3.6 3.6v4.8h4.8"/></svg></button>
+<button id="replay">Подивитися ще раз</button>
+<button id="sound" hidden aria-pressed="true" aria-label="Вимкнути музику"><svg viewBox="0 0 22 22" fill="currentColor" aria-hidden="true"><rect x="2" y="5" width="2.4" height="12" rx="1.2"/><rect x="7" y="2" width="2.4" height="18" rx="1.2"/><rect x="12" y="4" width="2.4" height="14" rx="1.2"/><rect x="17" y="6" width="2.4" height="10" rx="1.2"/></svg></button>
+<p id="sing" lang="uk"></p>
+<button id="style" hidden>Пікселі</button>
+<noscript><p style="position:fixed;inset:auto 0 40px;text-align:center">Щоб побачити сцену, увімкніть JavaScript.</p></noscript>
+
+<script>
+/* Якщо 3D на пристрої недоступне, лишається привітання й коляда */
+addEventListener('error', () => { const b = document.querySelector('#open'), B = document.body.classList; if (B.contains('ready') || B.contains('plain')) return; B.add('plain'); document.querySelector('#style').hidden = true; b.disabled = false; b.textContent = 'Увімкнути коляду'; let a; b.onclick = () => { a ??= new Audio('assets/carol.mp3'); a.paused ? a.play() : a.pause(); b.textContent = a.paused ? 'Увімкнути коляду' : 'Зупинити коляду'; }; });
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+
+/* ===== Ядро сцени: кадр, світіння, звук, жести ===== */
+const { min, max, abs, sin, cos, PI, exp, sqrt, floor, hypot, atan2 } = Math;
+const clamp = (x, a = 0, b = 1) => min(b, max(a, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
+const rgb = h => new THREE.Color(h);                       // sRGB у лінійний простір
+const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = s => document.querySelector(s);
+const bytes = s => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; };
+
+/* Один трикутник на весь екран: основа всіх проходів обробки */
+const TRI = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
+const pass = (body, uniforms = {}, more = {}) => new THREE.RawShaderMaterial({
+  glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, uniforms, ...more,
+  vertexShader: 'in vec3 position; out vec2 uv; void main(){ uv = position.xy*.5+.5; gl_Position = vec4(position.xy, 0., 1.); }',
+  fragmentShader: 'precision highp float; in vec2 uv; out vec4 o;\n' + body
+});
+
+class Stage {
+  constructor(canvas, look = {}, palette = []) {
+    this.look = { exposure: 1, bloom: .12, vignette: .22, grain: .012, lift: rgb('#000'), sat: 1, ...look };
+    const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, stencil: false, powerPreference: 'high-performance' });
+    r.autoClear = false; r.outputColorSpace = THREE.LinearSRGBColorSpace; r.setPixelRatio(1);
+    this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(45, 1, .1, 600);
+    this.scale = 1; this.maxDpr = 2; this.time = 0; this.tick = null; this.fit = null; this.before = null;
+    this.hdr = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: window.__MSAA ?? 4 });
+    this.pix = false; this.low = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(4, 4) });
+    this.mips = Array.from({ length: 6 }, () => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false }));
+    this.quad = new THREE.Mesh(TRI); this.quad.frustumCulled = false; this.qs = new THREE.Scene(); this.qs.add(this.quad); this.qc = new THREE.Camera();
+    const u = v => ({ value: v });
+    this.down = pass(`uniform sampler2D t; uniform vec2 px; uniform float first;
+      vec3 g(float x, float y){ return min(texture(t, uv+px*vec2(x, y)).rgb, vec3(24.)); }
+      void main(){ vec3 e = g(0.,0.), q = g(-1.,-1.)+g(1.,-1.)+g(-1.,1.)+g(1.,1.), s = g(-2.,0.)+g(2.,0.)+g(0.,-2.)+g(0.,2.), c = g(-2.,-2.)+g(2.,-2.)+g(-2.,2.)+g(2.,2.);
+        vec3 r = e*.125+q*.125+s*.0625+c*.03125; if (first > 0.) { float l = max(r.r, max(r.g, r.b)); r *= mix(first, 1., smoothstep(.55, 1.5, l)); } o = vec4(r, 1.); }`, { t: u(null), px: u(new THREE.Vector2()), first: u(0) });
+    this.up = pass(`uniform sampler2D t; uniform vec2 px; uniform float k;
+      vec3 g(float x, float y){ return texture(t, uv+px*vec2(x, y)).rgb; }
+      void main(){ vec3 c = g(0.,0.)*4.+(g(-1.,0.)+g(1.,0.)+g(0.,-1.)+g(0.,1.))*2.+g(-1.,-1.)+g(1.,-1.)+g(-1.,1.)+g(1.,1.); o = vec4(c/16.*k, 1.); }`,
+      { t: u(null), px: u(new THREE.Vector2()), k: u(1) }, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor });
+    this.comp = pass(`uniform sampler2D t, b; uniform float ex, bl, vg, gr, sat, asp, seed, veil; uniform vec3 lift, veilC;
+      float h(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q, q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+      vec3 tone(vec3 c){ float p = max(c.r, max(c.g, c.b)); if (p < .74) return c; float d = .26, n = 1.-d*d/(p+d-.74); c *= n/p; return mix(c, vec3(n), 1.-1./(.18*(p-n)+1.)); }
+      void main(){ vec3 c = texture(t, uv).rgb+texture(b, uv).rgb*bl; vec2 q = uv-.5; q.x *= mix(1., asp, .5);
+        c *= ex*(1.-vg*smoothstep(.18, .95, dot(q, q)*2.6)); c = c*(1.-lift)+lift*.5; float l = dot(c, vec3(.2126, .7152, .0722)); c = max(mix(vec3(l), c, sat), 0.);
+        c = mix(tone(c), veilC, veil); c = mix(c*12.92, 1.055*pow(max(c, 1e-5), vec3(1./2.4))-.055, step(.0031308, c));
+        float n = h(gl_FragCoord.xy+seed)+h(gl_FragCoord.xy+seed+17.3)-1.; o = vec4(c+n*gr, 1.); }`,
+      { t: u(null), b: u(null), ex: u(1), bl: u(0), vg: u(0), gr: u(0), sat: u(1), asp: u(1), seed: u(0), lift: u(rgb('#000')), veil: u(0), veilC: u(rgb('#000')) });
+    /* Піксель-арт: сцена втричі дрібніша за екран пікселів, далі контури за глибиною, сітка Баєра й найближчий колір палітри */
+    const pal = Array.from({ length: 32 }, (_, i) => { const h = parseInt((palette[i % max(1, palette.length)] || '#000').slice(1), 16); return new THREE.Vector3((h >> 16) / 255, (h >> 8 & 255) / 255, (h & 255) / 255); });
+    this.art = pass(`uniform sampler2D t, b, d; uniform float ex, bl, vg, sat, asp, zn, zf; uniform vec3 pal[32];
+      float Z(ivec2 p){ ivec2 s = textureSize(d, 0); float v = texelFetch(d, clamp(p*3+1, ivec2(0), s-1), 0).r*2.-1.; return 2.*zn*zf/(zf+zn-v*(zf-zn)); }
+      vec3 tone(vec3 c){ float p = max(c.r, max(c.g, c.b)); if (p < .74) return c; float d = .26, n = 1.-d*d/(p+d-.74); c *= n/p; return mix(c, vec3(n), 1.-1./(.18*(p-n)+1.)); }
+      void main(){ ivec2 p = ivec2(gl_FragCoord.xy); vec3 c = vec3(0.); for (int i = 0; i < 9; i++) c += min(texelFetch(t, p*3+ivec2(i%3, i/3), 0).rgb, vec3(3.)); c = c/9.+texture(b, uv).rgb*bl; vec2 q = uv-.5; q.x *= mix(1., asp, .5);
+        c *= ex*(1.-vg*smoothstep(.18, .95, dot(q, q)*2.6)); float l = dot(c, vec3(.2126, .7152, .0722)); c = tone(max(mix(vec3(l), c, sat*1.12), 0.)); c = mix(c*12.92, 1.055*pow(max(c, 1e-5), vec3(1./2.4))-.055, step(.0031308, c));
+        float z = Z(p), e = max(max(Z(p+ivec2(1, 0)), Z(p-ivec2(1, 0))), max(Z(p+ivec2(0, 1)), Z(p-ivec2(0, 1)))); if ((e-z)/z > .10 && z < 90.) c *= .62;
+        ivec2 m = p&3; int y = m.x^m.y, k = ((y&1)<<3)|((m.y&1)<<2)|((y&2))|((m.y&2)>>1); c += (float(k)/15.-.5)*.062; float w = 9.; vec3 r = c; for (int i = 0; i < 32; i++){ vec3 g = (c-pal[i])*vec3(1.35, 1.9, 1.5); float s = dot(g, g); if (s < w) { w = s; r = pal[i]; } } o = vec4(r, 1.); }`,
+      { t: u(null), b: u(null), d: u(this.low.depthTexture), ex: u(1), bl: u(0), vg: u(0), sat: u(1), asp: u(1), zn: u(.1), zf: u(600), pal: u(pal) });
+    addEventListener('resize', () => this.resize());
+  }
+  get target() { return this.pix ? this.low : this.hdr; }
+  resize() {
+    const w = innerWidth || 390, h = innerHeight || 844, st = this.r.domElement.style; let W, H, D;
+    if (this.pix) { const p = min(devicePixelRatio || 1, 3), k = max(2, Math.round(min(w, h) * p / 172)); W = Math.ceil(w * p / k); H = Math.ceil(h * p / k); st.width = W * k / p + 'px'; st.height = H * k / p + 'px'; st.imageRendering = 'pixelated'; this.low.setSize(W * 3, H * 3); this.hdr.setSize(4, 4); D = 3; }
+    else { const d = min(devicePixelRatio || 1, this.maxDpr, sqrt(3.4e6 / (w * h))) * this.scale; W = max(2, floor(w * d)); H = max(2, floor(h * d)); st.width = st.height = st.imageRendering = ''; this.hdr.setSize(W, H); this.low.setSize(4, 4); D = 1; }
+    this.w = w; this.h = h; this.r.setSize(W, H, false); this.mips.forEach((m, i) => m.setSize(max(2, W * D >> (i + 1)), max(2, H * D >> (i + 1)))); this.cam.aspect = w / h; this.fit?.(w, h); this.cam.updateProjectionMatrix();
+  }
+  blit(mat, target) { this.quad.material = mat; this.r.setRenderTarget(target); this.r.render(this.qs, this.qc); }
+  draw() {
+    const { r, look: L, mips: M } = this; this.before?.(r);
+    const T = this.target; r.setRenderTarget(T); r.clear(); r.render(this.scene, this.cam);
+    let src = T; const D = this.down.uniforms, U = this.up.uniforms, C = this.comp.uniforms;
+    for (const m of M) { D.first.value = src === T ? (L.haze ?? .22) : 0; D.t.value = src.texture; D.px.value.set(1 / src.width, 1 / src.height); this.blit(this.down, m); src = m; }
+    for (let i = M.length - 1; i > 0; i--) { U.t.value = M[i].texture; U.px.value.set(1 / M[i].width, 1 / M[i].height); U.k.value = i > 3 ? (this.pix ? .45 : 1.15) : 1; this.blit(this.up, M[i - 1]); }
+    if (this.pix) { const A = this.art.uniforms; A.t.value = T.texture; A.b.value = M[0].texture; A.ex.value = L.exposure; A.bl.value = L.bloom / M.length; A.vg.value = L.vignette; A.sat.value = L.sat; A.asp.value = this.cam.aspect; A.zn.value = this.cam.near; A.zf.value = this.cam.far; return this.blit(this.art, null); }
+    C.t.value = T.texture; C.b.value = M[0].texture; C.ex.value = L.exposure; C.bl.value = L.bloom / M.length; C.vg.value = L.vignette; C.gr.value = L.grain; C.sat.value = L.sat; C.asp.value = this.cam.aspect; C.lift.value = L.lift; C.seed.value = (this.time * 61.7) % 97;
+    this.blit(this.comp, null);
+  }
+  /* Цикл сам стежить за швидкістю: якщо телефон не встигає, знижує роздільність, а не якість сцени */
+  run() {
+    let last = performance.now(), acc = 0, n = 0, good = 0;
+    const loop = now => {
+      requestAnimationFrame(loop); if (this.pix && now - last < 62) return; const dt = min(this.pix ? .09 : .05, (now - last) / 1000), raw = now - last; last = now;
+      if (document.hidden) return; this.time += dt; this.tick?.(dt, this.time); this.draw();
+      if (raw < 250 && !this.pix) { acc += raw; n++; }
+      if (n >= 50) { const ms = acc / n; acc = n = 0; if (ms > 25 && this.scale > .5) { this.scale = max(.5, this.scale * .84); good = 0; this.resize(); } else if (ms > 25 && this.slow) { this.slow(); this.slow = null; } else if (ms < 13 && this.scale < 1 && ++good > 6) { this.scale = min(1, this.scale * 1.1); good = 0; this.resize(); } }
+    };
+    requestAnimationFrame(loop);
+  }
+}
+
+/* Жести: повертання сцени, наближення, короткий дотик */
+class Look {
+  constructor(el, { yaw = .4, pitch = [-.08, .16], zoom = [.7, 1.12], tap } = {}) {
+    Object.assign(this, { tx: 0, ty: 0, x: 0, y: 0, tz: 1, z: 1, lim: yaw, pl: pitch, zl: zoom, on: false, idle: 0 }); const P = new Map(); let sx, sy, st, moved, pd;
+    el.addEventListener('pointerdown', e => { P.set(e.pointerId, e); el.setPointerCapture?.(e.pointerId); if (P.size === 1) { sx = e.clientX; sy = e.clientY; st = performance.now(); moved = 0; } pd = 0; });
+    el.addEventListener('pointermove', e => {
+      const p = P.get(e.pointerId); if (!p) return; const dx = e.clientX - p.clientX, dy = e.clientY - p.clientY; moved += abs(dx) + abs(dy); P.set(e.pointerId, e); if (!this.on) return; if (this.steer && P.size === 1) return this.steer(dx, dy);
+      if (P.size === 2) { const [a, b] = [...P.values()], d = hypot(a.clientX - b.clientX, a.clientY - b.clientY); if (pd) this.tz = clamp(this.tz * pd / d, ...this.zl); pd = d; }
+      else { const k = 2.2 / max(innerWidth, 700); this.tx = clamp(this.tx - dx * k, -this.lim, this.lim); this.ty = clamp(this.ty + dy * k * .7, ...this.pl); this.idle = 0; this.drag?.(dx, dy, e); }
+    });
+    const end = e => { if (P.delete(e.pointerId) && moved < 9 && performance.now() - st < 400 && e.type === 'pointerup') tap?.((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2); };
+    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+    el.addEventListener('wheel', e => { if (!this.on) return; e.preventDefault(); this.tz = clamp(this.tz * exp(e.deltaY * .0009), ...this.zl); }, { passive: false });
+    addEventListener('keydown', e => { if (!this.on || e.target.closest?.('button')) return; const s = { ArrowLeft: [-.06, 0], ArrowRight: [.06, 0], ArrowUp: [0, .03], ArrowDown: [0, -.03] }[e.key]; if (s && this.steer) { e.preventDefault(); return this.steer(s[0] * 600, 0); } if (s) { e.preventDefault(); this.tx = clamp(this.tx + s[0], -this.lim, this.lim); this.ty = clamp(this.ty + s[1], ...this.pl); } });
+  }
+  step(dt) { const k = 1 - exp(-dt * 4.2); this.x += (this.tx - this.x) * k; this.y += (this.ty - this.y) * k; this.z += (this.tz - this.z) * k; this.idle += dt; }
+}
+
+/* Музика: звичайний <audio>, щоб звук ішов і на телефоні з вимкненим дзвінком */
+class Sound {
+  constructor(src, btn) {
+    const a = this.a = new Audio(); a.preload = 'auto'; a.src = src; this.btn = btn; this.want = false; this._t = 0; this._p = 0;
+    btn.addEventListener('click', () => { this.want = !this.want; a.muted = !this.want; this.paint(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { this.back = !a.paused; a.pause(); } else if (this.back) a.play().catch(() => {}); });
+  }
+  paint() { this.btn.setAttribute('aria-pressed', this.want); this.btn.setAttribute('aria-label', this.want ? 'Вимкнути музику' : 'Увімкнути музику'); }
+  start() { this.want = true; this.a.muted = false; this.play(); this.paint(); }
+  again(src) { const a = this.a; if (src) { this.mark = {}; a.src = src; } else a.currentTime = 0; this._t = 0; this.play(); }
+  play() { this.failed = false; this.a.play().catch(e => { if (e.name !== 'AbortError') this.failed = true; }); }
+  /* інший запис: keep означає «з того самого місця», тож файл беремо цілим, щоб перемотка працювала на будь-якому сервері */
+  async use(src, keep) {
+    const a = this.a, mark = this.mark = {}; if (!keep) { a.src = src; this.play(); return; }
+    const url = (this.files ??= {})[src] ??= await fetch(src).then(r => r.blob()).then(b => URL.createObjectURL(new Blob([b], { type: 'audio/mpeg' }))).catch(() => src); if (this.mark !== mark) return;
+    const t = a.currentTime, on = !a.paused; a.src = url; if (t > 0) a.addEventListener('loadedmetadata', () => { a.currentTime = min(t, a.duration - .1); }, { once: true }); if (on) this.play();
+  }
+  get t() { const c = this.a.currentTime, now = performance.now(); if (this.a.paused) { this._t = c; this._p = now; return c; } const g = this._t + (now - this._p) / 1000; this._t = abs(g - c) > .12 ? c : g; this._p = now; return this._t; }
+}
+
+/* Слова коляди: рядок з'являється перед співом, слово світлішає, щойно його заспівали */
+/* Годинник сценки. До дотику стоїть на -1, далі йде з нуля разом із записом: картинка не обганяє музики й не відстає від неї.
+   Керує трьома екранами: заставка (#gate), сценка, кінець (.end) */
+class Story {
+  constructor(sound, { start, reset, veil = [.2, 1.8] }) {
+    Object.assign(this, { t: -1, d: 0, lock: true, over: false, sound, veil, sheet: $('#veil') }); const open = $('#open');
+    const go = again => { this.t = 0; this.over = false; this.rerun = !!again; this.wait = performance.now(); this.lock = true; document.body.classList.remove('end'); reset(); again ? sound.again(this.first?.()) : sound.start(); };
+    open.addEventListener('click', () => { if (this.t >= 0) return; go(false); start?.(); $('#gate').inert = true; for (const q of ['#sound', '#again', '#style']) if ($(q)) $(q).hidden = false; $('#c').focus({ preventScroll: true }); });
+    const back = () => { if (this.t >= 0) { go(true); $('#c').focus({ preventScroll: true }); } }; $('#again').addEventListener('click', back); $('#replay').addEventListener('click', back);
+  }
+  end() { if (this.over) return; this.over = true; document.body.classList.add('end'); }
+  step(dt) {
+    this.d = 0; if (this.t < 0) return this.show(); const a = this.sound.a, now = performance.now();
+    if (this.wait) { if (!this.sound.failed && now - this.wait < 3000 && (a.paused || a.currentTime <= 0 || a.currentTime > 5)) return this.show(); this.wait = 0; }
+    if (this.lock && !a.paused && !a.ended) { const e = this.sound.t - this.t; this.d = abs(e) > 1.2 ? e : clamp(dt + e * .15, 0, .25); } else this.d = dt; this.t += this.d; this.show();
+  }
+  show() { this.sheet.style.opacity = !this.veil ? this.t < 0 || !this.rerun ? 0 : 1 - ease(.1, .9, this.t) : this.t < 0 ? 1 : 1 - ease(...this.veil, this.t); }
+}
+class Lyrics {
+  constructor(el, lines) { this.el = el; this.set(lines); }
+  set(lines) { this.L = lines; this.i = -1; this.el.classList.remove('on'); }
+  at(t) {
+    let k = -1; const L = this.L; for (let i = 0; i < L.length; i++) if (t >= L[i][0][0][1] - .55 && t < min(L[i][1] + .7, i + 1 < L.length ? L[i + 1][0][0][1] - .55 : 1e9)) k = i;
+    if (k !== this.i) { this.i = k; this.el.classList.toggle('on', k >= 0); if (k >= 0) this.el.replaceChildren(...L[k][0].flatMap(([w]) => { const s = document.createElement('span'); s.textContent = w; return [s, ' ']; })); }
+    if (k >= 0) L[k][0].forEach(([, a], j) => this.el.children[j].classList.toggle('sung', t >= a - .05));
+  }
+}
+
+/* Завантаження з чесним поступом у байтах */
+async function gather(list, tick) {
+  let got = 0; const total = list.reduce((s, f) => s + f[1], 0);
+  return Promise.all(list.map(async ([url]) => {
+    const res = await fetch(url); if (!res.ok) throw new Error(url + ' ' + res.status); const rd = res.body?.getReader?.(); if (!rd) return res.blob();
+    const parts = []; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; tick(min(1, got / total)); }
+    return new Blob(parts, { type: res.headers.get('content-type') || '' });
+  }));
+}
+const tiled = { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping };
+const texture = async (blob, opt = {}) => {
+  const url = URL.createObjectURL(blob), img = new Image(); img.src = url; await img.decode(); const t = new THREE.Texture(img); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; Object.assign(t, opt); t.needsUpdate = true; return t;
+};
+
+/* Ліпка моделей: складає примітиви в одну сітку з кольором і властивостями (затінення, світіння, сніг) */
+class Clay {
+  constructor() { this.p = []; this.n = []; this.c = []; this.a = []; this.m = new THREE.Matrix4(); this.st = []; }
+  push() { this.st.push(this.m.clone()); return this; } pop() { this.m = this.st.pop(); return this; }
+  move(x, y, z) { this.m.multiply(new THREE.Matrix4().makeTranslation(x, y, z)); return this; }
+  turn(ry, rx = 0, rz = 0) { this.m.multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ'))); return this; }
+  size(x, y = x, z = x) { this.m.multiply(new THREE.Matrix4().makeScale(x, y, z)); return this; }
+  add(g, col, { ao = 1, glow = 0, snow = 0, flat = false } = {}) {
+    if (flat || !g.attributes.normal) { g = g.index ? g.toNonIndexed() : g; g.computeVertexNormals(); }
+    const P = g.attributes.position, N = g.attributes.normal, I = g.index, k = I ? I.count : P.count, C = rgb(col), M = this.m, Q = new THREE.Matrix3().getNormalMatrix(M), v = V3(), n = V3();
+    const flip = M.determinant() < 0; for (let i = 0; i < k; i++) {
+      const j0 = flip ? (i % 3 === 0 ? i : i % 3 === 1 ? i + 1 : i - 1) : i, j = I ? I.getX(j0) : j0; v.fromBufferAttribute(P, j); n.fromBufferAttribute(N, j); const A = typeof ao === 'function' ? ao(v, n) : ao, S = typeof snow === 'function' ? snow(v, n) : snow;
+      v.applyMatrix4(M); n.applyMatrix3(Q).normalize(); this.p.push(v.x, v.y, v.z); this.n.push(n.x, n.y, n.z); this.c.push(C.r, C.g, C.b); this.a.push(A, glow, S);
+    } return this;
+  }
+  box(w, h, d, col, o) { return this.add(new THREE.BoxGeometry(w, h, d), col, o); }
+  rod(r0, r1, h, col, o, s = 8) { return this.add(new THREE.CylinderGeometry(r1, r0, h, s), col, o); }
+  lathe(pts, s, col, o) { return this.add(new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), s), col, o); }
+  /* поверхня y = f(x, z) над прямокутником: заокруглені снігові шапки */
+  pillow(w, d, nx, nz, f, col, o) { const g = new THREE.PlaneGeometry(w, d, nx, nz).rotateX(-PI / 2), P = g.attributes.position; for (let i = 0; i < P.count; i++) P.setY(i, f(P.getX(i), P.getZ(i))); g.computeVertexNormals(); return this.add(g, col, o); }
+  geo() { const g = new THREE.BufferGeometry(), f = (n, a, k) => g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(a), k)); f('position', this.p, 3); f('normal', this.n, 3); f('color', this.c, 3); f('aux', this.a, 3); return g; }
+}
+
+/* Виліплені постаті: 16 байтів на вершину (місце, нормаль, колір, матеріал, світло) */
+const unpack = J => {
+  const b = bytes(J.v), d = new DataView(b.buffer), n = J.n, P = new Float32Array(n * 3), N = new Int8Array(n * 4), C = new Uint8Array(n * 4), E = new Uint8Array(n * 4), I = bytes(J.i);
+  for (let i = 0, o = 0; i < n; i++, o += 16) for (let k = 0; k < 3; k++) { P[i * 3 + k] = lerp(J.lo[k], J.hi[k], d.getUint16(o + k * 2, true) / 65535); N[i * 4 + k] = d.getInt8(o + 6 + k); C[i * 4 + k] = b[o + 9 + k]; E[i * 4 + k] = b[o + 13 + k]; C[i * 4 + 3] = b[o + 12]; }
+  const g = new THREE.BufferGeometry(), f = (k, a, s, z) => g.setAttribute(k, new THREE.BufferAttribute(a, s, z)); f('position', P, 3); f('normal', N, 4, true); f('color', C, 4, true); f('e', E, 4, true); g.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(I.buffer) : new Uint16Array(I.buffer), 1)); return g;
+};
+/* Кнопка стилю: реалістична сцена або піксель-арт */
+function styler(stage, btn, change) {
+  const set = on => { stage.pix = on; document.body.classList.toggle('px', on); btn.textContent = on ? 'Реалістично' : 'Пікселі'; btn.setAttribute('aria-label', on ? 'Показати реалістичну сцену' : 'Показати сцену в піксельному стилі'); stage.resize(); change?.(on); };
+  btn.addEventListener('click', () => { set(!stage.pix); try { history.replaceState(null, '', stage.pix ? '#pixel' : '#real'); } catch {} }); if (location.hash === '#pixel') set(true); return set;
+}
+
+/* ===== «Вертеп»: дюни, печера, живі постаті, зоря, яку веде глядач ===== */
+const LIGHT = {
+  uStarD: { value: V3(0, .4, -1).normalize() }, uHalo: { value: V3(0, .4, -1).normalize() }, uSky: { value: rgb('#000') }, uStarC: { value: rgb('#f3f7ff') }, uWarm: { value: rgb('#ffb870') },
+  uHor: { value: rgb('#000') }, uMid: { value: rgb('#000') }, uZen: { value: rgb('#000') }, uBlush: { value: 0 },
+  uS: { value: 0 }, uAmp: { value: 1 }, uGlow: { value: 0 }, uT: { value: 0 }, uLamp: { value: V3(.3, 1.22, -8) }, uShM: { value: new THREE.Matrix4() }, uShD: { value: V3() }, uShT: { value: null }, tSnow: { value: null }
+};
+const COMMON = /* glsl */`
+precision highp float;
+uniform vec3 uStarD, uHalo, uSky, uStarC, uWarm, uHor, uMid, uZen, uLamp, cameraPosition; uniform float uS, uAmp, uGlow, uT, uBlush; uniform sampler2D tSnow;
+float h21(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q, q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+vec3 h33(vec3 p){ p = fract(p*vec3(.1031, .1030, .0973)); p += dot(p, p.yxz+33.33); return fract((p.xxy+p.yxx)*p.zyx); }
+float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h21(i), h21(i+vec2(1,0)), f.x), mix(h21(i+vec2(0,1)), h21(i+vec2(1,1)), f.x), f.y); }
+vec3 skyCol(vec3 d){ float h = max(d.y, 0.); vec3 c = mix(uHor, uMid, smoothstep(-.02, .26, h)); c = mix(c, uZen, smoothstep(.14, .62, h)); float a = max(dot(d, uHalo), 0.);
+  c += uAmp*(uStarC*(pow(a, 260.)*.16+pow(a, 40.)*.055)+uMid*pow(a, 6.)*.22); c += vec3(.95, .70, .48)*uBlush*exp(-pow(d.x*1.3, 2.))*exp(-h*7.)*.30; return c; }
+vec3 grain(vec2 p, float near){ vec3 a = texture(tSnow, p*.37).rgb-.5, b = texture(tSnow, mat2(.8, .6, -.6, .8)*p*.083+.3).rgb-.5, c = texture(tSnow, mat2(.6, -.8, .8, .6)*p*1.7).rgb-.5; return vec3(a.xy*.75*near+b.xy*1.2+c.xy*.45*near*near, a.z*near+b.z); }
+vec3 fog(vec3 c, vec3 P){ vec3 r = P-cameraPosition; float D = length(r); r /= D; float f = 1.-exp(-max(D-25., 0.)*.0125-max(D-25., 0.)*.013*exp(-max(P.y, 0.)*.45)); return mix(c, skyCol(normalize(vec3(r.x, max(r.y, 0.)*.5+.012, r.z))), f); }
+`;
+const MAT = (vs, fs, u = {}, more = {}) => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { ...LIGHT, ...u }, vertexShader: 'precision highp float; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform vec3 cameraPosition; uniform float uT;\n' + vs, fragmentShader: COMMON + 'out vec4 o;\n' + fs, ...more });
+const still = m => { m.frustumCulled = false; return m; };
+
+const NIGHTFALL = { uNight: { value: 1 } };
+function makeSky(scene) {
+  const dome = still(new THREE.Mesh(new THREE.SphereGeometry(400, 32, 20), MAT('in vec3 position; out vec3 d; void main(){ d = position; vec4 p = projectionMatrix*mat4(mat3(viewMatrix))*vec4(position, 1.); gl_Position = p.xyww; }', /* glsl */`in vec3 d; uniform float uNight; float fb(vec2 p){ return vn(p)*.5+vn(p*2.1+3.)*.27+vn(p*4.3+7.)*.15+vn(p*9.1)*.08; }
+    void main(){ vec3 v = normalize(d), m = normalize(vec3(-.70, .34, .62)), a = normalize(cross(m, vec3(0., 1., 0.))); float b = dot(v, m)+.06, l = dot(v, a); vec2 q = vec2(l*3.4, b*4.4); float n = fb(q*2.2+fb(q*1.7)*1.6), core = exp(-b*b*24.), lane = smoothstep(.36, .62, fb(q*vec2(1.4, 3.)+9.)), cl = smoothstep(.42, .80, fb(vec2(atan(v.x, -v.z)*2.6, v.y*13.)))*smoothstep(.02, .10, v.y)*smoothstep(.46, .16, v.y);
+      vec3 c = skyCol(v)+vec3(.26, .34, .52)*core*n*n*.62*mix(.35, 1., lane)*smoothstep(.06, .45, v.y)*uNight; c = mix(c, mix(uHor*1.05, vec3(.98, .80, .66), .35*uBlush), cl*.42); o = vec4(c, 1.); }`, NIGHTFALL, { side: THREE.BackSide, depthWrite: false }))); dome.renderOrder = -10; scene.add(dome);
+  const n = 1100, p = new Float32Array(n * 3), q = new Float32Array(n * 2); let s = 11; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < n; i++) { const a = (R() - .62) * 3, e = .10 + 1.05 * R() ** 1.7, c = cos(e); p.set([sin(a) * c * 380, sin(e) * 380, -cos(a) * c * 380], i * 3); q.set([.15 + 1.1 * R() ** 8, R()], i * 2); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('q', new THREE.BufferAttribute(q, 2));
+  const m = MAT('in vec3 position; in vec2 q; uniform float uPx, uNight; out float a; void main(){ vec4 c = projectionMatrix*mat4(mat3(viewMatrix))*vec4(position, 1.); gl_Position = c.xyww; a = q.x*(.7+.3*sin(uT*(.6+q.y*1.5)+q.y*40.))*uNight; gl_PointSize = uPx*(1.4+q.x*1.8); }', 'in float a; void main(){ vec2 p = gl_PointCoord*2.-1.; float r = dot(p, p); o = vec4(vec3(.92, .96, 1.)*a*exp(-r*3.2)*step(r, 1.), 1.); }', { uPx: { value: 1 }, ...NIGHTFALL }, { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+  const pts = still(new THREE.Points(g, m)); pts.renderOrder = -9; scene.add(pts); return m.uniforms;
+}
+function makeStar(scene) {
+  const m = MAT('in vec3 position; uniform vec3 uPos; uniform float uSize; out vec2 p; void main(){ p = position.xy*2.; vec4 v = viewMatrix*vec4(uPos, 1.); v.xy += position.xy*uSize*2.; gl_Position = projectionMatrix*v; }', /* glsl */`in vec2 p; uniform float uLow;
+    float ray(vec2 q, float w, float l){ return exp(-abs(q.x)*w)*exp(-abs(q.y)*l)*smoothstep(1., .55, abs(q.y)); }
+    void main(){ float r = length(p); vec2 d = vec2(p.x+p.y, p.y-p.x)*.7071; float s = .93+.07*sin(uT*2.1)+.04*sin(uT*4.7+1.), k = p.y > 0. ? 1. : mix(1., smoothstep(-.44, -.02, p.y), uLow);
+      float up = ray(p*vec2(1., p.y > 0. ? 1.1 : .70), 165., 5.4)*k, side = ray(p.yx, 190., 9.5), dia = ray(d, 230., 15.)+ray(d.yx, 230., 15.);
+      vec3 c = vec3(1., .985, .955)*(exp(-r*r*3400.)*9.+.0011/(r*r+.0011)*exp(-r*7.))+vec3(1., .96, .90)*(up*1.6+side*1.0+dia*.6)+vec3(1., .93, .84)*exp(-r*5.)*.05; o = vec4(c*uAmp*s*smoothstep(1., .7, r), 1.); }`,
+    { uPos: { value: V3() }, uSize: { value: 60 }, uLow: { value: 0 } }, { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+  const q = still(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m)); q.renderOrder = -8; scene.add(q); return m.uniforms;
+}
+
+/* ---------- засніжені пагорби: карта зберігає мить, коли кожну точку освітить зоря ---------- */
+function makeLand(scene, L, far, nearT, nearL) {
+  const U = L.gx.length, V = L.gz.length, h = new Uint16Array(bytes(L.h).buffer), P = new Float32Array(U * V * 3), I = new Uint32Array((U - 1) * (V - 1) * 6), k = (L.hi - L.lo) / 65535;
+  for (let j = 0, a = 0; j < V; j++) for (let i = 0; i < U; i++) { P[a++] = L.gx[i]; P[a++] = L.lo + h[j * U + i] * k; P[a++] = L.gz[j]; }
+  for (let j = 0, a = 0; j < V - 1; j++) for (let i = 0; i < U - 1; i++) { const q = j * U + i; I[a++] = q; I[a++] = q + 1; I[a++] = q + U; I[a++] = q + 1; I[a++] = q + U + 1; I[a++] = q + U; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeVertexNormals(); const [x0, x1, z0, z1] = L.box, [nx, nz, ns] = L.near;
+  const m = MAT('in vec3 position, normal; out vec3 P, N; void main(){ P = position; N = normal; gl_Position = projectionMatrix*viewMatrix*vec4(P, 1.); }', /* glsl */`
+    in vec3 P, N; uniform sampler2D tFar, tNT, tNL, uShT; uniform vec4 uBox; uniform vec3 uNear, uShD; uniform mat4 uShM, projectionMatrix, viewMatrix; uniform vec2 uRes;
+    /* іскра снігу: кругла крапка у пікселях, хоч як би навскіс ми дивилися */
+    float glint(vec3 V, vec3 L, float cell){ vec2 id = floor(P.xz/cell); vec3 h = h33(vec3(id, 3.)); vec2 w = (id+.36+h.xy*.28)*cell; vec4 c = projectionMatrix*viewMatrix*vec4(w.x, P.y, w.y, 1.); float d = length((c.xy/c.w*.5+.5)*uRes-gl_FragCoord.xy)/(uRes.y*.00082); vec3 n = normalize(vec3((h.x-.5)*1.5, 1., (h.z-.5)*1.5)); return pow(max(dot(n, normalize(V+L)), 0.), 520.)*exp(-d*d); }
+    float kings(vec3 p){ vec4 q = uShM*vec4(p, 1.); vec3 u = q.xyz*.5+.5; if (u.x < .01 || u.x > .99 || u.y < .01 || u.y > .99) return 1.; float z = dot(p, uShD), s = 0., a = h21(gl_FragCoord.xy)*6.28; mat2 m = mat2(cos(a), sin(a), -sin(a), cos(a));
+      for (int i = 0; i < 9; i++){ float r = sqrt((float(i)+.5)/9.), t = float(i)*2.4; float d = texture(uShT, u.xy+m*vec2(cos(t), sin(t))*r*vec2(.0036, .0066)).r; s += step(d, z+.10); } return s/9.; }
+    void main(){ vec3 n = normalize(N), V = normalize(cameraPosition-P); float D = length(cameraPosition-P);
+      vec2 rp = P.xz*mat2(.86, .5, -.5, .86); float rq = rp.y*5.2+vn(rp*vec2(.55, 1.1))*5., rk = smoothstep(34., 6., D)*smoothstep(.25, .75, vn(P.xz*.23+5.))*.17; vec3 gr = grain(P.xz*.9, smoothstep(46., 5., D)); n = normalize(n+vec3(-.35, 0., 1.)*cos(rq+gr.z*2.)*rk+vec3(gr.x, 0., gr.y)*.27);
+      vec3 a = texture(tFar, (P.xz-uBox.xz)/(uBox.yw-uBox.xz)).rgb; vec2 q = (P.xz-uNear.xy)/uNear.z, e = min(q, 1.-q); float w = smoothstep(0., .07, min(e.x, e.y)); vec3 b = texture(tNL, q).rgb; float T = mix(a.g, texture(tNT, q).r, w), ao = mix(a.r, b.r, w); float wm = b.g; wm *= wm*2.6*w;
+      T += smoothstep(.93, .985, T)*.6; float lit = smoothstep(T-.030, T+.030, uS+.034); lit *= kings(P);
+      float nl = max((dot(n, uStarD)+.06)/1.06, 0.); vec3 alb = vec3(.90, .925, .955)*(1.+gr.z*.12); ao *= 1.+gr.z*.35;
+      vec3 c = alb*(uSky*ao*(.86+.14*n.y)+uStarC*uAmp*lit*nl*1.55); float hay = smoothstep(3.4, 1.7, length((P.xz-vec2(.3, -9.7))*vec2(.95, .82))+vn(P.xz*3.)*.5); alb = mix(alb, vec3(.42, .29, .16)*(.7+.6*vn(P.xz*17.)), hay*.85); c = mix(c, c*alb*1.1, hay*.8); c += alb*uWarm*uGlow*wm*mix(7., 9., hay); float ld = length(P-uLamp); c += alb*uWarm*uGlow*.135*exp(-ld*.17)*smoothstep(-7.5, -4., P.z)*max(ao-.2, 0.)*max(n.y, 0.);
+      float cell = D < 7. ? .10 : D < 13. ? .20 : D < 25. ? .40 : .80; c += uStarC*glint(V, uStarD, cell)*lit*uAmp*4.5*smoothstep(44., 16., D);
+      o = vec4(fog(c, P), 1.); }`, { tFar: { value: far }, tNT: { value: nearT }, tNL: { value: nearL }, uBox: { value: new THREE.Vector4(x0, x1, z0, z1) }, uNear: { value: V3(nx, nz, ns) }, uRes: { value: new THREE.Vector2(1, 1) } });
+  const mesh = still(new THREE.Mesh(g, m)); scene.add(mesh); return mesh;
+}
+
+/* ---------- печера, Свята Родина, пастухи, волхви ---------- */
+const FLESH = /* glsl */`in vec3 P, N, E, C, L; in float K; uniform float uMove; uniform vec3 uTint;
+  vec3 bumpy(vec3 p){ return vec3(vn(p.yz+p.x*.7), vn(p.zx+p.y*.7), vn(p.xy+p.z*.7))-.5; }
+  void main(){ vec3 n0 = normalize(N), n = n0, V = normalize(cameraPosition-P); int id = int(K+.5); float D = length(cameraPosition-P), close = smoothstep(34., 9., D), ao = E.x, wm = E.y*E.y*2.6/(1.+E.y*E.y*2.2), T = E.z; vec3 alb = C*uTint, dl = uLamp-P; float dd = dot(dl, dl); dl /= sqrt(dd);
+    if (uMove > .5) { wm = max(dot(n, dl)*.8+.2, 0.)/(dd+.8)*smoothstep(-6.6, -4.2, P.z)*smoothstep(5.2, 1.8, abs(P.x-uLamp.x)-max(P.z+6.2, 0.)*1.15)*2.2*mix(ao, 1., .3); T = 0.; }
+    float gl = .03, pw = 40., sheen = 0., wrap = .12, tr = 0.;
+    if (id == 8) { vec3 q = P*vec3(1.5, 2.3, 1.5); float a1 = vn(q.xy+q.z*.7), a2 = vn(q.zy*1.1-q.x*.6+4.), b1 = vn(q.xy*3.1+q.z*2.), b2 = vn(q.zy*3.3-q.x*1.7), h = P.y+P.x*.09+a1*.35, st = vn(vec2(h*5.2, a2*1.4))*.6+vn(vec2(h*15., b1*1.2+3.))*.4;
+      vec3 w = n0*n0, g1 = grain(P.zy*1.3, close), g2 = grain(P.xy*1.3, close), g3 = grain(P.xz*1.3, close); vec3 g = vec3(g2.x*w.z+g3.x*w.y, g1.y*w.x+g2.y*w.z, g1.x*w.x+g3.y*w.y);
+      float s = smoothstep(.42, .56, n0.y+(a1-.5)*.24+(b2-.5)*.16+(P.y-2.2)*.045)*smoothstep(.10, .34, ao); n = normalize(n0+bumpy(P*4.6)*.75*(1.-s)+g*mix(1.35, .45, s)-vec3(0., (st-.5)*.9, 0.)*(1.-s));
+      alb = mix(mix(vec3(.115, .088, .068), vec3(.34, .27, .205), st*.75+b1*.35)*(.75+.5*b2), vec3(.90, .925, .955)*(1.+g3.z*.12), s); ao *= mix(.55+.75*st*b2+.2, 1., s); gl = .02; }
+    else if (id == 0) { vec3 q = L*vec3(150., 150., 150.); float wv = (sin(q.x+q.z)*sin(q.y))*close; n = normalize(n0+bumpy(L*34.)*.16+vec3(wv)*.05); alb *= .93+.14*vn(L.xy*22.+L.z*17.); sheen = .30; tr = .06; }
+    else if (id == 1) { gl = .30; pw = 26.; wrap = .32; n = normalize(n0+bumpy(L*120.)*.05*close); alb *= vec3(1.03, .97, .95); }
+    else if (id == 3) { n = normalize(n0+bumpy(L*vec3(70., 46., 70.))*.62*(.35+.65*close)); alb *= .82+.36*vn(L.xy*58.+L.z*41.); sheen = .55; wrap = .22; }
+    else if (id == 4) { n = normalize(n0+bumpy(L*vec3(26., 60., 60.))*.42); alb *= .78+.44*vn(vec2(L.x*9.+L.z*7., L.y*52.)); }
+    else if (id == 5) { gl = .40; pw = 34.; alb *= .9; }
+    bool gold = id == 2; if (gold) { gl = 1.; pw = 46.; n = normalize(n0+bumpy(L*40.)*.10); }
+    T += smoothstep(.93, .985, T)*.6; float lit = smoothstep(T-.05, T+.05, uS+.055), nv = max(dot(n, V), 0.), nl = max((dot(n, uStarD)+wrap)/(1.+wrap), 0.), rim = pow(1.-nv, 3.), wf = clamp((dot(n, dl)+.45)/(max(dot(n0, dl), 0.)+.45), .25, 1.9);
+    float ch = uMove > .5 ? 0. : smoothstep(.62, .10, length((P-vec3(.24, .86, -8.10))*vec3(.8, 1.6, 1.4)));
+    vec3 warm = uWarm*uGlow*wm*wf*4.8*mix(1., .34, ch), star = uStarC*uAmp*lit; if (id == 1) warm *= vec3(1.06, .93, .86);
+    vec3 c = alb*(uSky*ao*(.66+.34*n.y)*1.05+star*nl*1.30+warm); c += alb*sheen*rim*(uSky*ao*1.3+star*.55+warm*.5)+alb*tr*star;
+    if (id == 1) c += alb*vec3(.55, .16, .08)*(1.-nv)*(star*.22+warm*.30);
+    vec3 H = normalize(uStarD+V), Hw = normalize(dl+V); c += gl*(star*pow(max(dot(n, H), 0.), pw)*.6+uWarm*uGlow*wm*pow(max(dot(n, Hw), 0.), pw)*1.3)*(gold ? alb*3. : vec3(1.)); if (id == 5) c += skyCol(reflect(-V, n))*(.04+.4*rim)*ao*.6;
+    if (gold) c += alb*(star*.5+uWarm*uGlow*wm*2.4+skyCol(reflect(-V, n))*ao*.85);
+    c += alb*vec3(1., .80, .54)*uGlow*ch*(id < 2 ? .20 : .10);
+    o = vec4(fog(c, P), 1.); }`;
+function makeCrib(scene, J) {
+  const col = 'C = pow(color.rgb, vec3(2.2)); K = color.a*255.; E = e.xyz; L = position;', head = 'in vec3 position; in vec4 normal, color, e; out vec3 P, N, E, C, L; out float K;', one = { value: V3(1, 1, 1) };
+  const m = MAT(head + `void main(){ P = position; N = normal.xyz; ${col} gl_Position = projectionMatrix*viewMatrix*vec4(P, 1.); }`, FLESH, { uMove: { value: 0 }, uTint: one }); J.static.forEach(q => scene.add(still(new THREE.Mesh(unpack(q), m))));
+  // німби: тонкі золоті кільця за головами
+  const G = new Clay(), ring = (px, pz, r, s, lx, ly, R, tilt = 0) => G.push().move((lx * cos(r)) * s + px, ly * s, -lx * sin(r) * s + pz).turn(atan2(cos(r), -sin(r)), tilt).add(new THREE.TorusGeometry(R, .0055, 6, 64), '#e6bd72').pop(); const turn = (x, z) => atan2(-z, x); ring(-1.12, -7.75, turn(1, .28), 1.06, .085, 1.305, .205); ring(1.62, -8.35, turn(-1, .42), 1.04, .0, 1.72, .205); G.push().move(.485, .85, -8.24).turn(.10, -.12).add(new THREE.TorusGeometry(.135, .0045, 6, 64), '#e6bd72').pop(); 
+  scene.add(still(new THREE.Mesh(G.geo(), MAT('in vec3 position, normal; out vec3 P, N; void main(){ P = position; N = normal; gl_Position = projectionMatrix*viewMatrix*vec4(P, 1.); }', 'in vec3 P, N; void main(){ o = vec4(fog(vec3(1., .72, .36)*(.10+uGlow*1.25), P), 1.); }'))));
+  /* волхви: верблюд ступає, вершник похитується */
+  const kv = head + /* glsl */` uniform mat4 uM; uniform float uPh, uGo, uCam;
+    vec3 walk(vec3 p){ float leg = uCam*smoothstep(1.28, .25, p.y)*step(.06, abs(p.z))*step(p.y, 1.28), a = uPh+(p.z > 0. ? 0. : 3.1416)+(p.x > 0. ? .0 : .55); p.x += sin(a)*.27*leg*uGo; p.y += max(cos(a), 0.)*.13*leg*uGo; float b = smoothstep(.9, 1.4, p.y)*uCam+(1.-uCam); p.y += sin(uPh*2.)*.022*uGo*b; p.x += sin(uPh)*.03*uGo*b*(p.y-1.); float hd = smoothstep(.75, 1.2, p.x)*step(p.y, 2.4); p.y += sin(uPh*2.+.9)*.035*uGo*hd; return p; }
+    void main(){ vec4 q = uM*vec4(walk(position), 1.); P = q.xyz; N = mat3(uM)*normal.xyz; ${col}`, cam = unpack(J.camel), tint = [V3(1.32, 1.06, .98), V3(.98, .74, .66), V3(1.14, .94, .86)];
+  const kings = J.kings.map((k, i) => { const u = { uMove: { value: 1 }, uM: { value: new THREE.Matrix4() }, uPh: { value: 0 }, uGo: { value: 1 } }, sh = []; [[unpack(k), 0, V3(1, 1, 1)], [cam, 1, tint[i]]].forEach(([g, c, t]) => { const uu = { ...u, uCam: { value: c }, uTint: { value: t } }; scene.add(still(new THREE.Mesh(g, MAT(kv + ' gl_Position = projectionMatrix*viewMatrix*q; }', FLESH, uu)))); sh.push(still(new THREE.Mesh(g, MAT('uniform mat4 uShM;\n' + kv + ' gl_Position = uShM*q; }', 'uniform vec3 uShD; in vec3 P; void main(){ o = vec4(dot(P, uShD), 0., 0., 1.); }', uu)))); }); return { u, sh }; });
+  return { kings };
+}
+/* Тінь каравану: окрема маленька карта глибини з боку зорі */
+class CaravanShadow {
+  constructor(kings) { this.rt = new THREE.WebGLRenderTarget(1024, 512, { type: THREE.HalfFloatType, magFilter: THREE.NearestFilter, minFilter: THREE.NearestFilter }); this.sc = new THREE.Scene(); kings.forEach(k => this.sc.add(...k.sh)); this.cam = new THREE.OrthographicCamera(-7.6, 7.6, 4.2, -4.2, .1, 60); LIGHT.uShT.value = this.rt.texture; this.c = new THREE.Color(); }
+  render(r, center) {
+    const D = LIGHT.uStarD.value, c = this.cam; c.position.copy(center).addScaledVector(D, 26); c.lookAt(center); c.updateMatrixWorld(); c.matrixWorldInverse.copy(c.matrixWorld).invert(); LIGHT.uShM.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); LIGHT.uShD.value.copy(D);
+    r.getClearColor(this.c); const a = r.getClearAlpha(); r.setClearColor(new THREE.Color(-900, 0, 0), 1); r.setRenderTarget(this.rt); r.clear(); r.render(this.sc, c); r.setClearColor(this.c, a);
+  }
+}
+
+/* ---------- слід каравану, промінь, іскри, сніг ---------- */
+function makeTrail(scene, path) {
+  const p = [], q = []; const n = path.length; for (let i = 0; i < n - 1; i++) { const a = path[i], b = path[i + 1], o = path[min(i + 2, n - 1)], z = path[max(i - 1, 0)], N = (u, v) => { const l = hypot(v[0] - u[0], v[2] - u[2]) || 1; return [-(v[2] - u[2]) / l * .55, (v[0] - u[0]) / l * .55]; }, A = N(z, b), B = N(a, o), V = (c, m, s) => { p.push(c[0] + m[0] * s, c[1] + .035, c[2] + m[1] * s); q.push(s, c[3]); }; V(a, A, -1); V(a, A, 1); V(b, B, 1); V(a, A, -1); V(b, B, 1); V(b, B, -1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p), 3)); g.setAttribute('q', new THREE.BufferAttribute(new Float32Array(q), 2));
+  const m = MAT('in vec3 position; in vec2 q; out vec2 k; out vec3 P; void main(){ k = q; P = position; gl_Position = projectionMatrix*viewMatrix*vec4(P, 1.); gl_Position.z -= .0008*gl_Position.w; }', /* glsl */`in vec2 k; in vec3 P; uniform float uTo; void main(){ if (k.y > uTo) discard; float a = 0.;
+    for (int i = 0; i < 2; i++){ float s = i == 0 ? -1. : 1., y = k.y*1.15+(i == 0 ? .5 : 0.), id = floor(y); vec2 c = vec2((k.x-s*.30)*.55, (fract(y)-.5)/1.15)+(vec2(h21(vec2(id, s)), h21(vec2(s, id)))-.5)*.16; a = max(a, smoothstep(.115, .045, length(c*vec2(1.25, .9)))); }
+    a = max(a*.55, smoothstep(.95, .2, abs(k.x))*.10)*smoothstep(uTo, uTo-1.2, k.y); o = vec4(fog(uSky*.62, P), a); }`, { uTo: { value: 0 } }, { transparent: true, depthWrite: false, side: THREE.DoubleSide });
+  const mesh = still(new THREE.Mesh(g, m)); mesh.renderOrder = 1; scene.add(mesh); return m;
+}
+function makeBeam(scene) {
+  const m = MAT('in vec3 position; out vec2 k; void main(){ k = position.xy+vec2(0., .5); float y = mix(1.4, 15.5, k.y), w = mix(2.5, .10, pow(k.y, .8)); vec3 r = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]); gl_Position = projectionMatrix*viewMatrix*vec4(vec3(.2, y, -11.)+r*position.x*2.*w, 1.); }',
+    'in vec2 k; uniform float uF; void main(){ float x = k.x*2., e = 1.-x*x; float s = .86+.14*sin(k.x*15.+uT*.35)*sin(k.x*7.-uT*.2); o = vec4(vec3(1., .95, .86)*e*e*s*uF*.085*smoothstep(0., .28, k.y)*smoothstep(1.02, .55, k.y), 1.); }', { uF: { value: 0 } }, { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  const q = still(new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 1, 40), m)); q.renderOrder = 4; scene.add(q); return q;
+}
+function makeMotes(scene, n = 110) {
+  const q = new Float32Array(n * 4).map(() => Math.random()), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('q', new THREE.BufferAttribute(q, 4));
+  const m = MAT('in vec4 q; uniform float uPx, uF; out float a; void main(){ float t = fract(q.x+uT*(.030+.035*q.y)), s = (q.z-.5)*2.; vec3 p = vec3(.3+s*(.5+t*2.9)+sin(uT*.6+q.w*30.)*.22, .7+t*(3.4+q.y*3.), -7.4+t*3.6+sin(uT*.5+q.y*30.)*.2); vec4 w = viewMatrix*vec4(p, 1.); gl_Position = projectionMatrix*w; gl_PointSize = uPx*(26.+34.*q.w)/-w.z; a = uF*smoothstep(0., .12, t)*smoothstep(1., .45, t)*(.55+.45*sin(uT*2.2+q.x*50.)); }',
+    'in float a; void main(){ float r = length(gl_PointCoord*2.-1.); o = vec4(vec3(1., .82, .55)*a*(exp(-r*r*9.)*2.2+exp(-r*3.)*.25)*step(r, 1.), 1.); }', { uPx: { value: 1 }, uF: { value: 0 } }, { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  const p = still(new THREE.Points(g, m)); p.renderOrder = 6; scene.add(p); return p;
+}
+function snowfall(scene, n) {
+  const q = new Float32Array(n * 4).map(() => Math.random()), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('q', new THREE.BufferAttribute(q, 4));
+  const m = MAT(/* glsl */`in vec4 q; uniform float uPx, uFall; out float a, soft; void main(){ vec3 B = vec3(26., 15., 30.); vec3 p = q.xyz*B; p.y -= uT*(.38+q.w*.36); p.x += uT*.42+sin(uT*(.4+q.w)+q.x*40.)*.4; p.z += sin(uT*(.35+q.w*.5)+q.y*30.)*.35; vec3 f = -vec3(viewMatrix[0][2], 0., viewMatrix[2][2]), c = cameraPosition+f*(B.z*.5-1.5); p = mod(p-c+B*.5, B)-B*.5+c;
+      vec4 w = viewMatrix*vec4(p, 1.); gl_Position = projectionMatrix*w; float z = max(-w.z, .3), s = uPx*(13.+17.*q.w*q.w)/z; gl_PointSize = clamp(s, 1.2, uPx*20.); soft = smoothstep(3.6, 1.2, z); a = uFall*smoothstep(.35, 1.4, z)*smoothstep(28., 12., z)*min(1., s/1.6)*mix(.75, .20, soft); }`,
+    'in float a, soft; void main(){ float r = length(gl_PointCoord*2.-1.), k = mix(smoothstep(1., .25, r), smoothstep(1., .72, r)*(.7+.3*r), soft); o = vec4(uSky*1.1+uStarC*.55, k*a); }', { uPx: { value: 1 }, uFall: { value: 1 } }, { transparent: true, depthWrite: false });
+  const p = still(new THREE.Points(g, m)); p.renderOrder = 8; scene.add(p); return p;
+}
+
+/* ---------- запуск і драматургія ---------- */
+const SCORE = { music: [8.62,9.69,10.05,10.76,12.91,13.98,14.34,15.05,17.19,18.62,19.34,21.48,22.91,23.62,25.93,27.38,28.09,29.16,29.52,30.23,31.31,31.66,32.38,34.52,35.95,36.66,37.73,38.09,38.81,39.88,40.23,40.95,43.25,44.7,45.42,46.49,46.85,47.56,49.7,52.01,53.1,53.46,54.18,55.25,55.6,56.32,61.31,62.4,62.76,63.48,65.62,66.69,67.05,67.76,69.9,71.33,72.05,74.19,75.62,76.33,78.64,80.09,80.8,81.87,82.23,82.95,84.02,84.37,85.09,87.23,88.66,89.37,90.45,90.8,91.52,92.59,92.95,93.66,95.97,97.42,98.13,99.2,99.56,100.27,102.42,104.72,105.82,106.17,106.89,107.96,108.32,109.03],
+  carol: [4.55,4.92,5.3,6.05,6.42,6.8,7.55,9.16,9.56,9.94,10.69,11.07,11.44,12.19,13.8,14.2,14.58,15.71,16.08,16.46,16.83,17.96,18.33,18.71,19.08,19.83,20.21,20.58,20.96,21.36,23.0,23.4,23.78,24.9,25.28,25.65,26.03,27.15,27.53,27.9,28.28,29.03,29.4,29.78,30.16,30.58,32.34,32.73,33.1,33.85,34.23,34.6,35.35,36.96,37.36,37.74,38.49,38.87,39.24,39.99,41.6,42.0,42.39,43.51,43.89,44.26,44.64,45.76,46.14,46.51,46.89,47.64,48.01,48.39,48.76,49.16,50.81,51.2,51.58,52.7,53.08,53.45,53.83,54.95,55.33,55.7,56.08,56.83,57.2,57.58,57.96,58.38,60.15,60.55,60.94,61.73,62.13,62.52,63.31,65.01,65.43,65.83,66.62,67.01,67.41,68.2,69.89,70.31,70.72,71.9,72.29,72.69,73.08,74.27,74.66,75.06,75.45,76.24,76.64,77.03,77.43,77.85,79.58,79.99,80.39,81.58,81.97,82.37,82.76,83.95,84.34,84.74,85.13,85.92,86.31,86.71,87.11,87.55] };   // секунди запису: ноти мелодій «Тихої ночі» й «Нова радість стала»
+const WORDS = [[[["Нова",4.55],["радість",5.3],["стала,",6.8]],8.83],[[["Яка",9.16],["не",9.94],["бувала:",10.69]],13.47],[[["Над",13.8],["вертепом",14.2],["звізда",16.08],["ясна",16.83]],18.33],[[["Світлом",18.33],["засіяла.",19.08]],22.76],[[["Над",23.0],["вертепом",23.4],["звізда",25.28],["ясна",26.03]],27.53],[[["Світлом",27.53],["засіяла.",28.28]],32.1],[[["Де",32.34],["Христос",32.73],["родився,",33.85]],36.63],[[["З Діви",36.96],["воплотився,",37.74]],41.27],[[["Як",41.6],["чоловік",42.0],["пеленами",43.89]],46.14],[[["Убого",46.14],["повився.",47.64]],50.56],[[["Як",50.81],["чоловік",51.2],["пеленами",53.08]],55.33],[[["Убого",55.33],["повився.",56.83]],59.9],[[["Пастушки",60.15],["з ягнятком",61.73]],64.66],[[["Перед",65.01],["тим",65.83],["дитятком",66.62]],69.54],[[["На",69.89],["колінця",70.31],["припадають,",72.29]],74.66],[[["Царя-Бога",74.66],["хвалять.",75.45]],79.32],[[["На",79.58],["колінця",79.99],["припадають,",81.97]],84.34],[[["Царя-Бога",84.34],["хвалять.",85.13]],89.15]];   // рядки коляди: [[слово, коли], …], кінець
+const PALETTE = '#060c18 #0c1a30 #142c4c #20446e #325f92 #4b80b4 #6fa2ce #98c1e2 #c0dcf0 #e2f0fa #ffffff #1a2436 #2f4058 #4c6482 #7288a6 #a9b9cc #1a100c #33201a #523426 #7a5136 #a67748 #cfa26a #ecca90 #ffe9b8 #ffc45c #e58a34 #8c3a34 #5e1c28 #2b4f9a #8a5a62 #d8a488 #5c4a42'.split(' ');
+const stage = new Stage($('#c'), { exposure: 1.06, bloom: .36, haze: .10, vignette: .40, sat: 1, grain: .010 }, PALETTE), { scene, cam } = stage, U = LIGHT, RAD = PI / 180;
+/* небо: від глибокої ночі до перламутрового світанку */
+const NIGHT = ['#08162b', '#1f3f63', '#6284a4', '#1b3250'].map(rgb), DAWN = ['#3c628c', '#8db0cc', '#efe9e2', '#7f9db9'].map(rgb), mixTo = (u, i, k) => u.value.copy(NIGHT[i]).lerp(DAWN[i], k);
+const VIEW = { wide: 0 };
+stage.fit = (w, h) => { const a = w / h; VIEW.wide = clamp((a - .72) / .62); cam.fov = lerp(52, 36, VIEW.wide); if (VIEW.wide > 0) cam.setViewOffset(w, h, -w * .15 * VIEW.wide, 0, w, h); else cam.clearViewOffset(); if (tiny) tiny.uPx.value = snow.material.uniforms.uPx.value = motes.material.uniforms.uPx.value = stage.target.height / 900; if (land) land.material.uniforms.uRes.value.set(stage.target.width, stage.target.height); };
+let tiny, star, land, folk, shade, snow, motes, beam, path, S1, now = 0, lead = 0, slead = 0, go = 0, fin = 0, since = 0, noteI = 0, pulse = 0, speed = 0, led = 0;
+const look = new Look($('#c'), { yaw: .34, pitch: [-.07, .16], zoom: [.50, 1.15], tap: () => { if (story.t < 0 && !$('#open').disabled) $('#open').click(); } });
+const steer = dx => { const k = dx / min(innerWidth, 900) * .95; lead = clamp(lead + k); led += abs(k); if (led > .06) document.body.classList.add('led'); };
+const sound = new Sound('assets/music.mp3', $('#sound')), lyrics = new Lyrics($('#sing'), WORDS); let song = 'music';
+/* усе спочатку: зоря ще не горить, волхви за гребенем */
+const reset = () => { lead = slead = go = calm ? 1 : 0; fin = since = noteI = pulse = speed = led = 0; song = 'music'; look.tx = look.ty = 0; look.tz = 1; look.steer = calm ? null : steer; document.body.classList.remove('led'); };
+const story = new Story(sound, { start: () => look.on = true, reset, veil: [.3, 2.6] }); story.first = () => track();
+const track = () => `assets/${song}${stage.pix ? '-8bit' : ''}.mp3`;
+const on = d => { d = clamp(d, 0, S1 - 1e-3); let i = 1; while (path[i][3] < d) i++; const a = path[i - 1], b = path[i], k = (d - a[3]) / (b[3] - a[3]); return [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)]; };
+
+function state(dt, t) {                                       // t: секунди від дотику
+  story.lock = song === 'music'; if (song === 'carol' && sound.a.ended || since > 108) story.end();
+  const auto = t > 4.2 ? dt / 53 : 0; if (t >= 0 && lead < 1) lead = min(1, lead + auto); slead += (lead - slead) * (1 - exp(-dt * 3)); if (lead >= 1 && slead > .9995) slead = 1;
+  const v = t < 4.2 ? 0 : clamp((slead - go) * 1.6, 0, .046); speed += (v - speed) * (1 - exp(-dt * 2.2)); if (go < 1) go = min(1, go + speed * dt);
+  if (go > .985 && slead > .985) { fin = min(1, fin + dt / 6.5); since += dt; if (song === 'music' && since > 1.2) { song = 'carol'; noteI = 0; story.lock = false; sound.use(track(), false); } } const f = ease(0, 1, fin), dawn = .30 * ease(.1, 1, slead) + .70 * f; draw(dt, f, dawn, t);
+}
+function draw(dt, f, dawn, t) {
+  U.uT.value = now; U.uS.value = slead; ['uZen', 'uMid', 'uHor', 'uSky'].forEach((k, i) => mixTo(U[k], i, dawn)); U.uBlush.value = f; tiny.uNight.value = 1 - .92 * dawn;
+  const mel = SCORE[song]; lyrics.at(song === 'carol' && !sound.a.paused ? sound.t : -9); if (!sound.a.paused) { const m = sound.t; while (noteI < mel.length && mel[noteI] <= m) { pulse = 1; noteI++; } if (noteI && m < mel[noteI - 1] - .5) noteI = 0; } pulse *= exp(-dt * 2.4);
+  U.uAmp.value = calm ? 1 : lerp(.03, 1, ease(1.9, 3.9, t)) * (1 + .9 * exp(-(((t - 3.7) / .55) ** 2)) + .10 * pulse); U.uGlow.value = (.26 + .06 * sin(now * 1.7) * (1 - f)) * ease(.0, .5, slead + .2) + f * (.86 + .05 * sin(now * 1.3) + .06 * pulse);
+  /* зоря */
+  const az = -28 * (1 - slead) * RAD, el = (12 + 11 * slead) * RAD, D = U.uStarD.value.set(sin(az) * cos(el), sin(el), -cos(az) * cos(el)), ev = el * lerp(1, .64, VIEW.wide), H = U.uHalo.value.set(sin(az) * cos(ev), sin(ev), -cos(az) * cos(ev));
+  /* волхви */
+  const end = S1 - .05, d0 = lerp(1.5, end, go), ph = d0 * 2.1, C = V3(); folk.kings.forEach((k, i) => { const d = d0 - i * 3.35, p = on(d), a = on(d + .9), b = on(d - .9), yaw = atan2(-(a[2] - b[2]), a[0] - b[0]), len = hypot(a[0] - b[0], a[2] - b[2]), pit = atan2(a[1] - b[1], len); k.u.uM.value.makeRotationFromEuler(new THREE.Euler(0, yaw + (i ? 0 : -.0), pit * .75, 'YXZ')).setPosition(p[0], p[1] - .03 - 4.6 * (1 - ease(1.5, 10, d)), p[2]); k.u.uPh.value = ph + i * 2.3; k.u.uGo.value = clamp(speed * 40); C.x += p[0] / 3; C.y += p[1] / 3 + 1.4; C.z += p[2] / 3; }); shade.c = C;
+  /* камера йде за зорею, а потім спиняється перед вертепом */
+  const w = VIEW.wide, hug = ease(30, 44, since) * (1 - ease(84, 98, since)), k = ease(0, 1, slead * .55 + go * .45), r = max(6, lerp(33, lerp(23.4, 22, w), ease(.25, 1, go)) * lerp(1, .90, f) * lerp(1, lerp(.62, .70, w), ease(5, 30, since) * (1 - ease(88, 104, since))) * lerp(1, lerp(.75, .70, w), hug) * look.z), yaw = lerp(lerp(-29, -26, w), -1.0, k) * RAD + (calm ? 0 : .010 * sin(now * .13)) - hug * .05 * sin((since - 40) * .10), px = lerp(-1.5, .25, k) + hug * .50 * (1 - w), pz = -9.4;
+  cam.position.set(px + sin(look.x) * r, max(lerp(3.7, lerp(2.75, 2.35, hug), ease(.3, 1, go)) + look.y * r * .8 + (calm ? 0 : .05 * sin(now * .21)), 1.5), pz + cos(look.x) * r); cam.rotation.set((lerp(lerp(3.2, .6, w), lerp(5.6, 2.6, w), k) - hug * lerp(8.0, 5.0, w)) * RAD - look.y * .8, look.x - yaw, 0, 'YXZ'); cam.updateMatrixWorld();
+  star.uPos.value.copy(cam.position).addScaledVector(H, 300); star.uSize.value = 300 * lerp(.25, .18, w) * (calm ? 1 : lerp(.25, 1, ease(1.9, 4.2, t))); star.uLow.value = f * (1 - w) * .85;
+  beam.material.uniforms.uF.value = f; snow.material.uniforms.uFall.value = lerp(1, .55, dawn); motes.material.uniforms.uF.value = f; path.trail.uniforms.uTo.value = d0 - .3;
+  document.body.dataset.scene = t < 0 ? 'gate' : fin > .30 ? 'near' : t < 5.2 ? 'dark' : 'lead'; document.body.classList.toggle('dawn', dawn > .55); document.body.classList.toggle('zoomed', look.z < .76 || hug > .25); if (fin > .30 && look.steer) look.steer = null; if (lead > .5) document.body.classList.add('led');
+}
+stage.tick = (dt, t) => { now = t; look.step(dt); story.step(dt); state(story.t < 0 ? dt : story.d, story.t); };
+
+async function boot() {
+  const bar = $('#open'); const [js, f, a, b, st] = await gather([['assets/scene.json', 5941000], ['assets/far.webp', 98000], ['assets/near-t.webp', 11000], ['assets/near-l.webp', 12000], ['assets/snow.webp', 131000]], p => { bar.style.setProperty('--p', p); bar.textContent = `Завантаження ${Math.round(p * 100)} %`; });
+  const J = JSON.parse(await js.text()), [tf, ta, tb, ts] = await Promise.all([texture(f), texture(a), texture(b), texture(st, tiled)]); U.tSnow.value = ts;
+  path = J.path.map(p => [...p, 0]); for (let i = 1; i < path.length; i++) path[i][3] = path[i - 1][3] + hypot(path[i][0] - path[i - 1][0], path[i][2] - path[i - 1][2]); S1 = path[path.length - 1][3];
+  tiny = makeSky(scene); star = makeStar(scene); land = makeLand(scene, J.land, tf, ta, tb); folk = makeCrib(scene, J); shade = new CaravanShadow(folk.kings); path.trail = makeTrail(scene, path); beam = makeBeam(scene); motes = makeMotes(scene); snow = snowfall(scene, innerWidth < 700 ? 800 : 1400);
+  stage.before = r => shade.render(r, shade.c); styler(stage, $('#style'), () => sound.use(track(), true)); stage.resize(); bar.disabled = false; bar.style.setProperty('--p', 1); bar.textContent = 'Почати сценку'; document.body.classList.add('ready');
+  if (window.__STOP) { window.__ready = 1; window.__frame = (o = {}) => { Object.assign(look, o.look || {}); now = 20 + (o.now || 0); lead = slead = o.lead ?? 0; go = o.go ?? lead; fin = o.fin ?? 0; since = o.since ?? 0; speed = o.go === 1 ? 0 : .03; stage.time = now; const F = ease(0, 1, fin); draw(.016, F, .30 * ease(.1, 1, slead) + .70 * F, o.gate ? -1 : o.t ?? 9); $('#veil').style.opacity = o.gate ? 1 : 1 - ease(.3, 2.6, o.t ?? 9); $('#style').hidden = $('#again').hidden = $('#sound').hidden = !!o.gate; document.body.classList.toggle('end', !!o.end); if (o.sing) lyrics.at(o.sing); stage.draw(); }; } else stage.run();
+}
+boot().catch(e => { console.error(e); document.body.classList.add('plain'); $('#open').textContent = 'Увімкнути колядку'; $('#open').disabled = false; $('#open').onclick = () => { sound.start(); $('#sound').hidden = false; document.body.dataset.scene = 'near'; }; });
+</script>
+</body>
+</html>
